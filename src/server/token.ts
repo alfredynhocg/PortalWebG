@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import * as client from 'openid-client';
-import { getOidcConfig } from './oidc';
+import { expiracionAccessToken, getOidcConfig } from './oidc';
 
 // Margen para no mandar a Laravel un token que expire en pleno viaje.
 const MARGEN_MS = 30_000;
@@ -43,7 +43,7 @@ async function refrescar(req: Request, refreshToken: string): Promise<string | n
       // Keycloak rota el refresh_token; si no manda uno nuevo, sigue valiendo el anterior.
       refreshToken: nuevos.refresh_token ?? refreshToken,
       idToken: nuevos.id_token ?? req.session.tokens?.idToken,
-      expiresAt: Date.now() + (nuevos.expires_in ?? 300) * 1000,
+      expiresAt: expiracionAccessToken(nuevos.access_token, nuevos.expires_in),
     };
     return nuevos.access_token;
   } catch (err) {

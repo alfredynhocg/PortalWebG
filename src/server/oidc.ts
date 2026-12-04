@@ -74,3 +74,17 @@ export function decodificarJwt(jwt: string): Record<string, unknown> {
   const payload = jwt.split('.')[1] ?? '';
   return JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
 }
+
+/**
+ * Momento (epoch ms, reloj local) en que hay que dejar de usar el access_token.
+ * Se toma el menor entre "ahora + expires_in" y el claim `exp` del token:
+ * Laravel valida `exp` con su reloj, así que si el reloj de Keycloak está
+ * atrasado respecto al nuestro (en desarrollo.gestora.bo ~2,5 min), el token
+ * "vence" antes para Laravel y hay que renovarlo antes; si no, Laravel responde
+ * 401 y el portal manda a iniciar sesión cada ~3 min.
+ */
+export function expiracionAccessToken(accessToken: string, expiresIn: number | undefined): number {
+  const porDuracion = Date.now() + (expiresIn ?? 300) * 1000;
+  const exp = decodificarJwt(accessToken)['exp'];
+  return typeof exp === 'number' ? Math.min(porDuracion, exp * 1000) : porDuracion;
+}

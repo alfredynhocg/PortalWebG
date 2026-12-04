@@ -434,9 +434,12 @@
               @for (e of r.experiencias; track e.id; let i = $index) {
                 <li>
                   <span>
-                    {{ e.cargo }} — {{ e.institucion }} ({{ e.clasificacion === 'GENERAL_ESPECIFICA' ? 'GENERAL - ESPECÍFICA' : e.clasificacion }})
+                    {{ e.cargo }} — {{ e.institucion }} ({{ etiquetaClasificacion(e.clasificacion) }})
                     @if (e.por_revisar) {
                       <em class="etiqueta-revisar" title="Importado de otra postulación: ábrelo con Editar, revisa la clasificación y guárdalo">Revisar para este cargo</em>
+                    }
+                    @if (experienciasCruzadas().has(e.id)) {
+                      <em class="etiqueta-cruce" [title]="describirExperiencia(e) + ': se cruza con otra experiencia. Edita las fechas.'">⚠ Fechas cruzadas</em>
                     }
                   </span>
                   <span class="lista-bloques__acciones">
@@ -476,12 +479,13 @@
             <div class="campo">
               <label for="clasificacion">Clasificación *</label>
               <select id="clasificacion" name="clasificacion" required [(ngModel)]="nuevaExperiencia.clasificacion">
-                <option value="GENERAL">GENERAL</option>
-                <option value="ESPECIFICA">ESPECÍFICA</option>
-                <option value="GENERAL_ESPECIFICA">GENERAL - ESPECÍFICA</option>
+                @for (c of clasificacionesExperiencia; track c.valor) {
+                  <option [value]="c.valor">{{ c.etiqueta }}</option>
+                }
               </select>
               <small class="wizard__nota">
-                Elige "GENERAL - ESPECÍFICA" si esta experiencia cuenta para los dos requisitos: se registra una sola vez.
+                Si la experiencia cuenta para varios requisitos, elige la opción combinada
+                (por ejemplo "GENERAL - ESPECÍFICA - PUESTOS DE MANDO"): se registra una sola vez.
               </small>
             </div>
 
@@ -792,6 +796,20 @@
             </div>
           }
 
+          @if (experienciasCruzadas().size) {
+            <div class="aviso-revisar aviso-cruce" role="alert">
+              <strong>Experiencias con fechas cruzadas</strong>
+              <p>No se permiten experiencias simultáneas. Corrige las fechas antes de enviar:</p>
+              <ul>
+                @for (e of r.experiencias; track e.id) {
+                  @if (experienciasCruzadas().has(e.id)) {
+                    <li><button type="button" class="enlace" (click)="irAPaso(3)">{{ describirExperiencia(e) }}</button></li>
+                  }
+                }
+              </ul>
+            </div>
+          }
+
           <p class="wizard__nota">
             Se exige al menos 1 bloque de Formación Académica y al menos 1 de Experiencia Laboral (general o
             específica) antes de poder confirmar.
@@ -799,7 +817,7 @@
 
           <div class="wizard__acciones">
             <button type="button" class="btn-secundario" [disabled]="confirmando()" (click)="irAPaso(5)">Atrás</button>
-            <button type="button" class="btn-primario" [disabled]="confirmando() || porRevisar().length > 0" (click)="confirmar()">
+            <button type="button" class="btn-primario" [disabled]="confirmando() || porRevisar().length > 0 || experienciasCruzadas().size > 0" (click)="confirmar()">
               {{ confirmando() ? 'Enviando...' : 'Confirmar y Enviar' }}
             </button>
           </div>

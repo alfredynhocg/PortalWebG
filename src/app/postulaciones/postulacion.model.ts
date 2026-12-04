@@ -123,12 +123,23 @@ export interface Formacion extends FormacionInput, MarcaRevision {
 
 // Paso 3 — Experiencia Laboral (repetible). Espeja
 // PostulanteController::agregarExperiencia().
+// Opciones de "Clasificación" (observaciones 9 y 10 de QA). Las combinadas se registran una
+// sola vez y cuentan en cada requisito que nombran. Mismo catálogo que MesesExperiencia::OPCIONES en Laravel.
+export const CLASIFICACIONES_EXPERIENCIA = [
+  { valor: 'GENERAL', etiqueta: 'GENERAL' },
+  { valor: 'ESPECIFICA', etiqueta: 'ESPECÍFICA' },
+  { valor: 'MANDO', etiqueta: 'PUESTOS DE MANDO' },
+  { valor: 'GENERAL_ESPECIFICA', etiqueta: 'GENERAL - ESPECÍFICA' },
+  { valor: 'GENERAL_ESPECIFICA_MANDO', etiqueta: 'GENERAL - ESPECÍFICA - PUESTOS DE MANDO' },
+] as const;
+
+export type ClasificacionExperiencia = (typeof CLASIFICACIONES_EXPERIENCIA)[number]['valor'];
+
 export interface ExperienciaInput {
   institucion: string;
   cargo: string;
   tipo_institucion: 'PUBLICA' | 'PRIVADA';
-  // GENERAL_ESPECIFICA: una sola experiencia que cuenta como general y como específica.
-  clasificacion: 'GENERAL' | 'ESPECIFICA' | 'GENERAL_ESPECIFICA';
+  clasificacion: ClasificacionExperiencia;
   fecha_inicio: string;
   fecha_fin: string;
   modalidad_contrato: string;

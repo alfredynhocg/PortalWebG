@@ -1,6 +1,6 @@
 import express, { Router, type Request, type Response, type NextFunction } from 'express';
 import * as client from 'openid-client';
-import { basePath, conBase, decodificarJwt, getOidcConfig, jwtVigente, oidcIdpHint, oidcScopes, requireEnv } from './oidc';
+import { basePath, conBase, decodificarJwt, expiracionAccessToken, getOidcConfig, jwtVigente, oidcIdpHint, oidcScopes, requireEnv } from './oidc';
 import { obtenerAccessToken } from './token';
 
 declare module 'express-session' {
@@ -115,7 +115,7 @@ async function callback(req: Request, res: Response, next: NextFunction) {
       accessToken: tokens.access_token,
       refreshToken: tokens.refresh_token,
       idToken: tokens.id_token,
-      expiresAt: Date.now() + (tokens.expires_in ?? 300) * 1000,
+      expiresAt: expiracionAccessToken(tokens.access_token, tokens.expires_in),
     };
     req.session.backend = backend;
     delete req.session.oidcTxn;
@@ -190,7 +190,7 @@ authRouter.post('/auth/password', express.json({ limit: '10kb' }), async (req, r
         accessToken: datos.access_token,
         refreshToken: datos.refresh_token,
         idToken: datos.id_token,
-        expiresAt: Date.now() + (datos.expires_in ?? 300) * 1000,
+        expiresAt: expiracionAccessToken(datos.access_token, datos.expires_in),
       };
       req.session.backend = backend;
       res.json({ redirectTo: backend['registro_completo'] !== true ? '/registro' : returnTo });

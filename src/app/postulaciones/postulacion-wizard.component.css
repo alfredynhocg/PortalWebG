@@ -488,3 +488,21 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.etiqueta-cruce {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #f04438;
+  border-radius: 4px;
+}
+
+.aviso-cruce {
+  border-color: #f04438;
+  background: #fef3f2;
+}

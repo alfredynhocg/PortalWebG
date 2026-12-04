@@ -26,6 +26,7 @@ import {
   SeccionImportable,
   TipoArchivoBloque,
 } from './postulacion.model';
+import { CLASIFICACIONES_EXPERIENCIA } from './postulacion.model';
 
 type Paso = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -96,6 +97,49 @@ export class PostulacionWizardComponent implements OnInit, OnDestroy {
       ...r.experiencias.filter((e) => e.por_revisar).map((e) => ({ paso: 3 as Paso, texto: `Experiencia: ${e.cargo} — ${e.institucion}` })),
     ];
   });
+
+  // No se permiten experiencias simultáneas: cruce = al menos un día compartido
+  // (mismo criterio que PostulanteController::periodosSeCruzan). Ids de las
+  // experiencias guardadas que se cruzan con alguna otra.
+  readonly experienciasCruzadas = computed(() => {
+    const lista = this.resumen()?.experiencias ?? [];
+    const ids = new Set<number>();
+    for (let i = 0; i < lista.length; i++) {
+      for (let j = i + 1; j < lista.length; j++) {
+        if (this.periodosSeCruzan(lista[i].fecha_inicio, lista[i].fecha_fin, lista[j].fecha_inicio, lista[j].fecha_fin)) {
+          ids.add(lista[i].id);
+          ids.add(lista[j].id);
+        }
+      }
+    }
+    return ids;
+  });
+
+  private periodosSeCruzan(ini: string, fin: string, oIni: string, oFin: string): boolean {
+    const [a, b, c, d] = [ini, fin, oIni, oFin].map((v) => String(v ?? '').slice(0, 10));
+    return !!a && !!b && !!c && !!d && a <= d && c <= b;
+  }
+
+  private crucesDeExperiencia(e: ExperienciaInput, excluirId: number | null): Experiencia[] {
+    return (this.resumen()?.experiencias ?? []).filter(
+      (otra) => otra.id !== excluirId && this.periodosSeCruzan(e.fecha_inicio, e.fecha_fin, otra.fecha_inicio, otra.fecha_fin)
+    );
+  }
+
+  readonly clasificacionesExperiencia = CLASIFICACIONES_EXPERIENCIA;
+
+  etiquetaClasificacion(valor: string): string {
+    return CLASIFICACIONES_EXPERIENCIA.find((c) => c.valor === valor)?.etiqueta ?? valor;
+  }
+
+  describirExperiencia(e: Experiencia): string {
+    return `${e.cargo} — ${e.institucion} (${this.fechaCorta(e.fecha_inicio)} a ${this.fechaCorta(e.fecha_fin)})`;
+  }
+
+  private fechaCorta(valor: string): string {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(valor ?? ''));
+    return m ? `${m[3]}/${m[2]}/${m[1]}` : '—';
+  }
 
   // Paso 5 — Documentos (pág. 54-55).
   readonly checklist = signal<ChecklistDocumentos | null>(null);
@@ -576,9 +620,18 @@ export class PostulacionWizardComponent implements OnInit, OnDestroy {
       this.error.set(this.MENSAJE_CAMPOS_OBLIGATORIOS);
       return;
     }
+    const idEditando = this.editandoExperienciaId();
+    const cruces = this.crucesDeExperiencia(this.nuevaExperiencia, idEditando);
+    if (cruces.length) {
+      this.error.set(
+        'No se permiten experiencias simultáneas: el periodo se cruza con '
+        + cruces.map((c) => this.describirExperiencia(c)).join('; ')
+        + '. Corrige las fechas para que no compartan ningún día.'
+      );
+      return;
+    }
     this.error.set(null);
     this.guardandoBloque.set(true);
-    const idEditando = this.editandoExperienciaId();
     const peticion = idEditando !== null
       ? this.postulacionesService.editarExperiencia(this.postulacionId, idEditando, this.nuevaExperiencia)
       : this.postulacionesService.agregarExperiencia(this.postulacionId, this.nuevaExperiencia);
